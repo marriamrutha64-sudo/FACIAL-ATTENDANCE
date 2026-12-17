@@ -1,0 +1,60 @@
+{% extends "student_flow_base.html" %}
+{% set home_url = url_for('student_login') %}
+{% set back_url = url_for('student_login') %}
+{% block title %}Student Registration · SmartAttend{% endblock %}
+{% block content %}
+<section class="student-panel student-register-panel">
+  <div class="student-eyebrow">Student Portal</div>
+  <h1>Create a student account</h1>
+  <p class="student-subtitle">Register once to sign in and use face-verified attendance.</p>
+  <form id="student-register-form" method="post" enctype="multipart/form-data">
+    <div class="student-form-grid">
+      <div>
+        <label for="name">Student name</label>
+        <input id="name" name="name" autocomplete="name" required>
+      </div>
+      <div>
+        <label for="user_id_number">Student ID</label>
+        <input id="user_id_number" name="user_id_number" autocomplete="username" required>
+      </div>
+      <div>
+        <label for="organization_id">Organization</label>
+        <select id="organization_id" name="organization_id" required>
+          <option value="">Select your organization</option>
+          {% for organization in organizations %}
+          <option value="{{ organization.id }}">{{ organization.org_name }} · {{ organization.org_type }} · Organization {{ organization.id }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+        <small>Use at least 8 characters.</small>
+      </div>
+      <div>
+        <label for="confirm_password">Confirm password</label>
+        <input id="confirm_password" name="confirm_password" type="password" minlength="8" autocomplete="new-password" required>
+      </div>
+    </div>
+    <div class="student-photo-enrollment">
+      <h2>Face enrollment</h2>
+      <p>Capture or upload a clear photo showing only your face. It is used to verify attendance.</p>
+      <div class="student-actions">
+        <button class="student-secondary-button" type="button" id="enroll-open-camera">Open camera</button>
+        <button class="student-secondary-button d-none" type="button" id="enroll-take-photo">Take photo</button>
+      </div>
+      <div class="student-camera-box d-none" id="enroll-camera-box">
+        <video id="enroll-video" autoplay muted playsinline></video>
+        <canvas id="enroll-canvas" class="d-none"></canvas>
+      </div>
+      <img id="enroll-preview" class="student-photo-preview d-none" alt="Face enrollment preview">
+      <label for="enroll-photo">Or upload a photo</label>
+      <input id="enroll-photo" name="photo" type="file" accept="image/*" required>
+      <input id="enroll-descriptor" name="face_descriptor" type="hidden">
+      <div id="enroll-status" class="student-status" aria-live="polite">Loading face recognition models…</div>
+    </div>
+    <button class="student-primary-button" type="submit">Register</button>
+  </form>
+  <p class="student-auth-footer">Already registered? <a href="{{ url_for('student_login') }}">Please login</a></p>
+</section>
+{% endblock %}

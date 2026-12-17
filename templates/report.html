@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Attendance Report · SmartAttend{% endblock %}
+{% block head %}
+<link href="{{ url_for('static', filename='css/attendance-dashboard.css') }}" rel="stylesheet">
+<style>
+  .overview-page { min-height: 100vh; background: #FFF8E1; color: #233047; }
+  .overview-page [hidden] { display: none !important; }
+  .overview-page .attendance-sidebar { background: #0B1D3A; border-right-color: #0B1D3A; }
+  .overview-page .brand-copy strong,
+  .overview-page .sidebar-link,
+  .overview-page .sidebar-link > span { color: #fff; }
+  .overview-page .sidebar-label { color: #c3d1e5; }
+  .overview-page .sidebar-link.active { background: #19345a; color: #fff; }
+  .overview-page .sidebar-link[aria-disabled="true"] { cursor: default; opacity: .72; }
+  .overview-page .sidebar-link.active > span,
+  .overview-page .sidebar-link:hover > span { color: #9cddb2; }
+  .overview-page .sidebar-link:hover { background: #19345a; color: #fff; }
+  .overview-page .attendance-main { background: #FFF8E1; padding-right: clamp(16px, 3vw, 42px); padding-left: clamp(16px, 3vw, 42px); }
+  .overview-page .attendance-topbar { min-height: 82px; border-bottom-color: #e9e1cf; }
+  .overview-page .welcome-copy h1 { color: #172b45; font-size: 18px; }
+  .overview-page .welcome-copy p { color: #778194; font-size: 12px; }
+  .overview-period { min-height: 38px; border: 1px solid #e8dfcc; border-radius: 8px; background: #fff; color: #34445b; padding: 0 34px 0 12px; font: inherit; }
+  .report-content { max-width: 1280px; margin: 0 auto; padding-top: 25px; }
+  .report-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 23px; }
+  .report-eyebrow { color: #65836c; font-size: 11px; font-weight: 750; letter-spacing: .13em; }
+  .report-heading h2 { margin: 5px 0 0; color: #172b45; font-size: clamp(25px, 3vw, 34px); font-weight: 750; }
+  .report-actions { display: flex; align-items: center; gap: 10px; }
+  .report-download { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 8px; background: #16834f; color: #fff; padding: 0 16px; font-size: 13px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 11px rgba(22, 131, 79, .16); }
+  .report-download:hover { background: #116d41; color: #fff; }
+  .report-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+  .report-filters { display: flex; align-items: center; gap: 10px; }
+  .report-search { width: min(300px, 48vw); min-height: 40px; display: flex; align-items: center; gap: 9px; border: 1px solid #e8dfcc; border-radius: 8px; background: #fff; padding: 0 12px; color: #7d8795; }
+  .report-search > span { font-size: 18px; line-height: 1; }
+  .report-search input { width: 100%; border: 0; outline: 0; background: transparent; color: #344158; font: inherit; font-size: 13px; }
+  .report-list-card { overflow: hidden; border: 1px solid #eee7d9; border-radius: 12px; background: #fff; box-shadow: 0 7px 22px rgba(34, 48, 71, .07); }
+  .report-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px 14px; }
+  .report-list-heading h3 { margin: 0; color: #1d2c43; font-size: 16px; font-weight: 700; }
+  .report-count { color: #7b8594; font-size: 12px; }
+  .report-table-wrap { overflow-x: auto; }
+  .report-table { width: 100%; border-collapse: collapse; }
+  .report-table th, .report-table td { padding: 14px 22px; border-top: 1px solid #f0ede6; text-align: left; }
+  .report-table th { color: #788294; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .report-table td { color: #344158; font-size: 14px; }
+  .report-student-name { color: #1e2d44 !important; font-weight: 650; }
+  .attendance-status { display: inline-flex; align-items: center; border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .attendance-status.present { background: #def4e7; color: #137548; }
+  .attendance-status.absent { background: #fde4e5; color: #b92e3b; }
+  .attendance-status.late { background: #fff0d4; color: #98620b; }
+  .report-empty { padding: 30px 22px !important; color: #7f8998 !important; text-align: center !important; }
+  @media (max-width: 700px) {
+    .report-content { padding-top: 18px; }
+    .report-heading { align-items: flex-start; flex-direction: column; margin-bottom: 18px; }
+    .report-toolbar { align-items: stretch; flex-direction: column; }
+    .report-filters { width: 100%; }
+    .report-period { flex: 1; }
+    .report-search { width: 100%; }
+    .report-table th, .report-table td { padding: 12px 15px; }
+    .report-list-heading { padding-right: 16px; padding-left: 16px; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="attendance-app overview-page" id="attendance-app">
+  <aside class="attendance-sidebar" id="attendance-sidebar">
+    <div class="sidebar-brand">
+      <a href="{{ url_for('dashboard') }}" class="brand-mark-small" aria-label="SmartAttend dashboard">S</a>
+      <div class="brand-copy"><strong>SmartAttend</strong><small>School plan</small></div>
+      <button type="button" class="sidebar-collapse" id="sidebar-collapse" aria-label="Collapse sidebar" aria-expanded="true">‹</button>
+    </div>
+    <label class="sidebar-search">
+      <span aria-hidden="true">⌕</span>
+      <input id="sidebar-search" type="search" placeholder="Search..." aria-label="Search navigation">
+    </label>
+    <nav class="sidebar-navigation" aria-label="Main navigation">
+      <p class="sidebar-label">Main menu</p>
+      <a class="sidebar-link" href="{{ url_for('dashboard') }}"><span>⌂</span><b>Dashboard</b></a>
+      <a class="sidebar-link" href="{{ url_for('timesheets') }}"><span>◷</span><b>Timesheets</b></a>
+      <a class="sidebar-link" href="{{ url_for('activity') }}"><span>⌁</span><b>Activity</b></a>
+      <a class="sidebar-link active" href="{{ url_for('report') }}" aria-current="page"><span>▤</span><b>Report</b></a>
+      <a class="sidebar-link" href="{{ url_for('teams') }}"><span>♙</span><b>Teams</b></a>
+      <a class="sidebar-link" href="{{ url_for('add_member') }}"><span aria-hidden="true">+</span><b>Add Member</b></a>
+      <a class="sidebar-link" href="{{ url_for('take_attendance') }}"><span>◉</span><b>Time and Attendance</b></a>
+    </nav>
+  </aside>
+
+  <div class="attendance-main">
+    <header class="attendance-topbar">
+      <button type="button" id="sidebar-mobile-toggle" class="mobile-menu-button" aria-label="Open navigation">☰</button>
+      <div class="welcome-copy">
+        <h1>{{ current_account.name }}</h1>
+        <p>Attendance reporting</p>
+      </div>
+      <div class="topbar-actions">
+        {% if current_account.photo_path %}
+        <img class="profile-avatar" src="{{ url_for('static', filename=current_account.photo_path) }}" alt="">
+        {% else %}
+        <span class="profile-avatar profile-avatar-placeholder">{{ current_account.name[:1] }}</span>
+        {% endif %}
+        <div class="profile-copy"><strong>{{ current_account.name }}</strong><small>{{ current_account.user_id_number }}</small></div>
+        <a class="profile-logout" href="{{ url_for('logout') }}" aria-label="Log out">↗</a>
+      </div>
+    </header>
+
+    <div class="report-content">
+      <section class="report-heading" aria-labelledby="report-title">
+        <div>
+          <span class="report-eyebrow">TIME MANAGEMENT</span>
+          <h2 id="report-title">Attendance Report</h2>
+        </div>
+        <a class="report-download" href="{{ url_for('download_csv', date=selected_date, department=selected_department, status=selected_status, org_id=org_id) }}">
+          <span aria-hidden="true">↓</span> Download Report
+        </a>
+      </section>
+
+      <div class="report-toolbar">
+        <div class="report-filters">
+          <label class="visually-hidden" for="report-period">Report period</label>
+          <select class="overview-period report-period" id="report-period">
+            <option>This Month</option>
+            <option>This Week</option>
+            <option selected>Today</option>
+          </select>
+        </div>
+        <label class="report-search">
+          <span aria-hidden="true">⌕</span>
+          <input id="report-search" type="search" placeholder="Search student name" aria-label="Search student name">
+        </label>
+      </div>
+
+      <section class="report-list-card" aria-labelledby="report-records-title">
+        <div class="report-list-heading">
+          <h3 id="report-records-title">Attendance Records</h3>
+          <span class="report-count" id="report-count">{{ records|length }} records</span>
+        </div>
+        <div class="report-table-wrap">
+          <table class="report-table">
+            <thead><tr><th scope="col">Student Name</th><th scope="col">Time</th><th scope="col">Status</th></tr></thead>
+            <tbody id="report-records">
+              {% for row in records %}
+              {% set status = row.status or 'Absent' %}
+              <tr data-report-row data-student-name="{{ row.name|lower }}">
+                <td class="report-student-name">{{ row.name }}</td>
+                <td>{{ row.time or '—' }}</td>
+                <td><span class="attendance-status {{ status|lower }}">{{ status }}</span></td>
+              </tr>
+              {% else %}
+              <tr id="report-empty-row"><td class="report-empty" colspan="3">{% if has_date_records %}No matching records.{% else %}No records for this date.{% endif %}</td></tr>
+              {% endfor %}
+              <tr id="report-search-empty" hidden><td class="report-empty" colspan="3">No student names match your search.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="attendance-mobile-backdrop" id="attendance-mobile-backdrop"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const app = document.getElementById("attendance-app");
+  const sidebar = document.getElementById("attendance-sidebar");
+  const collapseButton = document.getElementById("sidebar-collapse");
+  const mobileToggle = document.getElementById("sidebar-mobile-toggle");
+  const backdrop = document.getElementById("attendance-mobile-backdrop");
+  const navSearch = document.getElementById("sidebar-search");
+  const navLinks = Array.from(sidebar.querySelectorAll(".sidebar-link"));
+  const search = document.getElementById("report-search");
+  const rows = Array.from(document.querySelectorAll("[data-report-row]"));
+  const searchEmpty = document.getElementById("report-search-empty");
+  const count = document.getElementById("report-count");
+
+  collapseButton.addEventListener("click", () => {
+    const collapsed = app.classList.toggle("is-collapsed");
+    collapseButton.setAttribute("aria-expanded", String(!collapsed));
+    collapseButton.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
+  });
+  const closeMobileMenu = () => app.classList.remove("mobile-open");
+  mobileToggle.addEventListener("click", () => app.classList.toggle("mobile-open"));
+  backdrop.addEventListener("click", closeMobileMenu);
+  navSearch.addEventListener("input", () => {
+    const query = navSearch.value.trim().toLocaleLowerCase();
+    navLinks.forEach(link => { link.hidden = !link.textContent.toLocaleLowerCase().includes(query); });
+  });
+
+  const filterRows = () => {
+    const query = search.value.trim().toLocaleLowerCase();
+    let visible = 0;
+    rows.forEach(row => {
+      const matches = row.dataset.studentName.includes(query);
+      row.hidden = !matches;
+      if (matches) visible += 1;
+    });
+    searchEmpty.hidden = visible > 0 || rows.length === 0;
+    count.textContent = `${visible} ${visible === 1 ? "record" : "records"}`;
+  };
+  search.addEventListener("input", filterRows);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "student_flow_base.html" %}
+{% set home_url = url_for('student_home') %}
+{% set back_url = url_for('student_login') %}
+{% block title %}Student List · SmartAttend{% endblock %}
+{% block content %}
+<section class="student-panel">
+  <div class="student-page-heading">
+    <div>
+      <div class="student-eyebrow">{{ current_account.org_name }}</div>
+      <h1>Student List</h1>
+      <p class="student-subtitle">Select a student to open the attendance camera.</p>
+    </div>
+    <span class="student-count">{{ students|length }} students</span>
+  </div>
+  <div class="student-list">
+    {% for student in students %}
+    <a class="student-list-item" href="{{ url_for('student_attendance', student_id=student.id) }}">
+      <span class="student-avatar">{{ student.name[:1]|upper }}</span>
+      <span class="student-list-name">{{ student.name }}</span>
+      <span class="student-list-id">{{ student.user_id_number }}</span>
+      <span class="student-list-arrow" aria-hidden="true">›</span>
+    </a>
+    {% else %}
+    <div class="student-empty">No students are registered in this organization yet.</div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

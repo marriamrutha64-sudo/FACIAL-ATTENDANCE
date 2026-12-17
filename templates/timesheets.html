@@ -1,0 +1,184 @@
+{% extends "operations_base.html" %}
+{% block title %}Timesheet · SmartAttend{% endblock %}
+{% block content %}
+<section class="ops-page timesheet-page">
+  <header class="ops-page-heading">
+    <div>
+      <p class="ops-eyebrow">WORKFORCE</p>
+      <h1>Timesheet</h1>
+      <p class="ops-subtitle">Track who came in, who left, and total working hours.</p>
+    </div>
+    <span class="sample-label">Sample data · 26 Nov 2026</span>
+  </header>
+
+  <section class="ops-card timesheet-filters" aria-label="Timesheet filters">
+    <label class="ops-field">
+      <span>Date</span>
+      <input class="ops-control" type="date" id="timesheet-date" value="2026-11-26">
+    </label>
+    <label class="ops-field">
+      <span>Class / Department</span>
+      <select class="ops-control" id="department-filter">
+        <option value="">All</option>
+        <option value="Web Development">Web Development</option>
+        <option value="General">General</option>
+      </select>
+    </label>
+    <label class="ops-field search-field">
+      <span>Search student</span>
+      <input class="ops-control" type="search" id="timesheet-search" placeholder="Name or ID">
+    </label>
+    <button class="ops-button ops-button-secondary" type="button" id="timesheet-export">Export CSV</button>
+    <div class="ops-view-toggle" role="group" aria-label="Timesheet view">
+      <button type="button" class="is-selected" data-time-view="daily" aria-pressed="true">Daily</button>
+      <button type="button" data-time-view="weekly" aria-pressed="false">Weekly</button>
+    </div>
+  </section>
+
+  <section class="ops-summary-grid" aria-label="Today's timesheet summary">
+    <article class="ops-card summary-card">
+      <span class="summary-label">Total Present Today</span>
+      <strong class="summary-value" id="summary-present">3</strong>
+      <span class="summary-note">Including late arrivals</span>
+    </article>
+    <article class="ops-card summary-card">
+      <span class="summary-label">Total Hours Today</span>
+      <strong class="summary-value" id="summary-hours">22h 16m</strong>
+      <span class="summary-note">Calculated from check-in/out</span>
+    </article>
+    <article class="ops-card summary-card">
+      <span class="summary-label">Avg. Check-in Time</span>
+      <strong class="summary-value" id="summary-average">09:05 AM</strong>
+      <span class="summary-note">Across recorded arrivals</span>
+    </article>
+    <article class="ops-card summary-card">
+      <span class="summary-label">Late Entries / Absent</span>
+      <strong class="summary-value summary-split">
+        <span id="summary-late">1</span><span class="summary-separator">/</span><span id="summary-absent">2</span>
+      </strong>
+      <span class="summary-note">Late entries / absent</span>
+    </article>
+  </section>
+
+  <section class="ops-card table-card" aria-labelledby="timesheet-table-title">
+    <div class="ops-card-heading">
+      <div>
+        <h2 id="timesheet-table-title">Daily attendance</h2>
+        <p>Sample records for 26 November 2026</p>
+      </div>
+      <span class="record-count" id="timesheet-count">5 records</span>
+    </div>
+    <div class="table-scroll">
+      <table class="ops-table" id="timesheet-table">
+        <thead>
+          <tr>
+            <th scope="col">Photo</th>
+            <th scope="col">Name</th>
+            <th scope="col">ID</th>
+            <th scope="col">Class / Department</th>
+            <th scope="col">Check-in Time</th>
+            <th scope="col">Check-out Time</th>
+            <th scope="col">Total Hours</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-timesheet-row data-date="2026-11-26" data-department="Web Development" data-name="BAKURU GAYATHRI" data-id="AFD26046" data-check-in="09:05" data-check-out="16:30" data-status="Present">
+            <td><span class="person-avatar" aria-hidden="true">BG</span></td>
+            <td class="person-name">BAKURU GAYATHRI</td>
+            <td>AFD26046</td>
+            <td>Web Development</td>
+            <td>09:05 AM</td>
+            <td><span class="checkout-value">04:30 PM</span></td>
+            <td class="hours-value">7h 25m</td>
+            <td><span class="status-pill status-present">Present</span></td>
+          </tr>
+          <tr data-timesheet-row data-date="2026-11-26" data-department="General" data-name="CHETTI PAUL PRASAD" data-id="APF26028" data-check-in="09:12" data-check-out="16:28" data-status="Late">
+            <td><span class="person-avatar" aria-hidden="true">CP</span></td>
+            <td class="person-name">CHETTI PAUL PRASAD</td>
+            <td>APF26028</td>
+            <td>General</td>
+            <td>09:12 AM</td>
+            <td><span class="checkout-value">04:28 PM</span></td>
+            <td class="hours-value">7h 16m</td>
+            <td><span class="status-pill status-late">Late</span></td>
+          </tr>
+          <tr data-timesheet-row data-date="2026-11-26" data-department="General" data-name="D Matsya Raju" data-id="AFP26026" data-check-in="" data-check-out="" data-status="Absent">
+            <td><span class="person-avatar" aria-hidden="true">MR</span></td>
+            <td class="person-name">D Matsya Raju</td>
+            <td>AFP26026</td>
+            <td>General</td>
+            <td>—</td>
+            <td><span class="checkout-value">—</span></td>
+            <td class="hours-value">0h 00m</td>
+            <td><span class="status-pill status-absent">Absent</span></td>
+          </tr>
+          <tr data-timesheet-row data-date="2026-11-26" data-department="General" data-name="G YOGESWARMA MURTHY" data-id="AFP26029" data-check-in="09:00" data-check-out="16:35" data-status="Present">
+            <td><span class="person-avatar" aria-hidden="true">YM</span></td>
+            <td class="person-name">G YOGESWARMA MURTHY</td>
+            <td>AFP26029</td>
+            <td>General</td>
+            <td>09:00 AM</td>
+            <td><span class="checkout-value">04:35 PM</span></td>
+            <td class="hours-value">7h 35m</td>
+            <td><span class="status-pill status-present">Present</span></td>
+          </tr>
+          <tr data-timesheet-row data-date="2026-11-26" data-department="General" data-name="G.MADHURI" data-id="AFP26043" data-check-in="" data-check-out="" data-status="Absent">
+            <td><span class="person-avatar" aria-hidden="true">GM</span></td>
+            <td class="person-name">G.MADHURI</td>
+            <td>AFP26043</td>
+            <td>General</td>
+            <td>—</td>
+            <td><span class="checkout-value">—</span></td>
+            <td class="hours-value">0h 00m</td>
+            <td><span class="status-pill status-absent">Absent</span></td>
+          </tr>
+          <tr class="empty-row" id="timesheet-empty" hidden>
+            <td colspan="8">No sample records match these filters.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="hours-overview" aria-label="Hours overview">
+    <article class="ops-card monthly-hours-card">
+      <span class="summary-label">Monthly Total Hours</span>
+      <strong class="monthly-hours-value" id="monthly-hours">22h 16m</strong>
+      <span class="summary-note">Provided sample data · one day</span>
+    </article>
+    <article class="ops-card chart-card">
+      <div class="ops-card-heading">
+        <div>
+          <h2>Hours per day</h2>
+          <p id="chart-caption">Daily sample · 26 Nov 2026</p>
+        </div>
+        <span class="chart-units">Hours</span>
+      </div>
+      <div class="week-chart" id="week-chart" aria-label="Hours per day for the last seven days">
+        <div class="chart-column" data-day-bar data-today="false">
+          <span class="chart-value">—</span><div class="chart-track"><i style="height:0%"></i></div><span class="chart-day">20 Nov</span>
+        </div>
+        <div class="chart-column" data-day-bar data-today="false">
+          <span class="chart-value">—</span><div class="chart-track"><i style="height:0%"></i></div><span class="chart-day">21 Nov</span>
+        </div>
+        <div class="chart-column" data-day-bar data-today="false">
+          <span class="chart-value">—</span><div class="chart-track"><i style="height:0%"></i></div><span class="chart-day">22 Nov</span>
+        </div>
+        <div class="chart-column" data-day-bar data-today="false">
+          <span class="chart-value">—</span><div class="chart-track"><i style="height:0%"></i></div><span class="chart-day">23 Nov</span>
+        </div>
+        <div class="chart-column" data-day-bar data-today="false">
+          <span class="chart-value">—</span><div class="chart-track"><i style="height:0%"></i></div><span class="chart-day">24 Nov</span>
+        </div>
+        <div class="chart-column" data-day-bar data-today="false">
+          <span class="chart-value">—</span><div class="chart-track"><i style="height:0%"></i></div><span class="chart-day">25 Nov</span>
+        </div>
+        <div class="chart-column is-today" data-day-bar data-today="true">
+          <span class="chart-value">22h 16m</span><div class="chart-track"><i style="height:93%"></i></div><span class="chart-day">26 Nov</span>
+        </div>
+      </div>
+    </article>
+  </section>
+</section>
+{% endblock %}

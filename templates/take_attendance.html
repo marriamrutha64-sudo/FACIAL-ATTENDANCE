@@ -1,0 +1,532 @@
+{% extends "base.html" %}
+{% block title %}Take Attendance · SmartAttend{% endblock %}
+{% block head %}
+<link href="{{ url_for('static', filename='css/attendance-dashboard.css') }}" rel="stylesheet">
+{% endblock %}
+{% block content %}
+<div class="attendance-app" id="attendance-app"
+     data-roster-url="{{ url_for('face_members', org_id=org_id) }}"
+     data-mark-url="{{ url_for('mark_recognized_attendance') }}"
+     data-org-id="{{ org_id }}">
+  <aside class="attendance-sidebar" id="attendance-sidebar">
+    <div class="sidebar-brand">
+      <a href="{{ url_for('dashboard') }}" class="brand-mark-small" aria-label="SmartAttend dashboard">S</a>
+      <div class="brand-copy"><strong>SmartAttend</strong><small>School plan</small></div>
+      <button type="button" class="sidebar-collapse" id="sidebar-collapse" aria-label="Collapse sidebar" aria-expanded="true">‹</button>
+    </div>
+    <label class="sidebar-search">
+      <span aria-hidden="true">⌕</span>
+      <input id="sidebar-search" type="search" placeholder="Search..." aria-label="Search navigation">
+      <kbd>⌘ K</kbd>
+    </label>
+    <nav class="sidebar-navigation" aria-label="Main navigation">
+      <p class="sidebar-label">Main menu</p>
+      <a class="sidebar-link" href="{{ url_for('dashboard') }}"><span>⌂</span><b>Dashboard</b></a>
+      <a class="sidebar-link" href="{{ url_for('timesheets') }}"><span>◷</span><b>Timesheets</b></a>
+      <a class="sidebar-link" href="{{ url_for('activity') }}"><span>⌁</span><b>Activity</b></a>
+      <a class="sidebar-link" href="{{ url_for('report') }}"><span>▤</span><b>Report</b><i>+</i></a>
+      <a class="sidebar-link" href="{{ url_for('teams') }}"><span>♙</span><b>Teams</b><i>+</i></a>
+      <a class="sidebar-link" href="{{ url_for('add_member') }}"><span aria-hidden="true">+</span><b>Add Member</b></a>
+      <a class="sidebar-link active" href="{{ url_for('take_attendance') }}" aria-current="page"><span>◉</span><b>Time and Attendance</b></a>
+    </nav>
+    <div class="trial-card">
+      <span class="trial-pill">⚡ Trial</span>
+      <button type="button" class="trial-close" aria-label="Dismiss trial reminder">×</button>
+      <strong>Basic</strong>
+      <span>Trial expire reminder</span>
+      <div class="trial-progress"><i></i></div>
+      <small>Day 25 of 30</small>
+    </div>
+  </aside>
+
+  <div class="attendance-main">
+    <header class="attendance-topbar">
+      <button type="button" id="sidebar-mobile-toggle" class="mobile-menu-button" aria-label="Open navigation">☰</button>
+      <div class="welcome-copy">
+        {% if current_account.user_id_number == 'AFP26031' %}
+        <h1>Welcome, Amrutha</h1>
+        {% else %}
+        <h1>Welcome Back! {{ current_account.name }}</h1>
+        {% endif %}
+        <p>An overview of recent attendance.</p>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="topbar-icon" data-unavailable="Notifications" aria-label="Notifications">♧</button>
+        <button type="button" class="topbar-icon" data-unavailable="Help" aria-label="Help">?</button>
+        <span class="topbar-divider"></span>
+        {% if current_account.photo_path %}
+        <img class="profile-avatar" src="{{ url_for('static', filename=current_account.photo_path) }}" alt="">
+        {% else %}
+        <span class="profile-avatar profile-avatar-placeholder">{{ current_account.name[:1] }}</span>
+        {% endif %}
+        <div class="profile-copy"><strong>{{ current_account.name }}</strong><small>{{ current_account.user_id_number }}</small></div>
+        <a class="profile-logout" href="{{ url_for('logout') }}" aria-label="Log out">⌄</a>
+      </div>
+    </header>
+
+    <div class="attendance-tabs" role="tablist" aria-label="Attendance sections">
+      <button type="button" data-unavailable="Timesheets">Timesheets</button>
+      <button type="button" class="selected" role="tab" aria-selected="true">Attendance</button>
+      <button type="button" data-unavailable="Manual Time">Manual Time</button>
+    </div>
+
+    <div class="attendance-page-heading">
+      <div class="heading-copy"><span>TIME MANAGEMENT</span><h2>Attendance</h2></div>
+      <button class="btn-take-attendance" type="button" data-bs-toggle="modal" data-bs-target="#gridAttendanceModal">
+        <span>＋</span> Take Attendance
+      </button>
+    </div>
+
+    <div class="attendance-toolbar">
+      <form class="attendance-filters" method="get" action="{{ url_for('take_attendance') }}">
+        <label class="visually-hidden" for="attendance-month">Attendance month</label>
+        <select id="attendance-month" name="month" class="month-select" aria-label="Attendance month">
+          {% for option in month_options %}
+          <option value="{{ option.value }}" {% if option.value == selected_month %}selected{% endif %}>
+            {% if option.value == today.strftime('%Y-%m') %}This Month{% else %}{{ option.label }}{% endif %}
+          </option>
+          {% endfor %}
+        </select>
+        <button type="button" class="add-filter-button" id="add-filter-button">＋ Add Filter</button>
+      </form>
+      <label class="grid-search">
+        <span aria-hidden="true">⌕</span>
+        <input id="attendance-search" type="search" placeholder="Search..." aria-label="Search students">
+      </label>
+    </div>
+
+    <div class="filter-panel d-none" id="filter-panel">
+      <label for="status-filter">Attendance status</label>
+      <select id="status-filter">
+        <option value="">All statuses</option>
+        <option value="Present">Attended</option>
+        <option value="Absent">Absent</option>
+        <option value="Late">Below Threshold</option>
+        <option value="Time off">Time off</option>
+        <option value="No data">No data</option>
+      </select>
+      <button type="button" id="clear-filter">Clear</button>
+    </div>
+
+    <div class="attendance-legend-row">
+      <div class="attendance-legend" aria-label="Attendance legend">
+        <span><i class="legend-dot attended"></i>Attended</span>
+        <span><i class="legend-dot absent"></i>Absent</span>
+        <span><i class="legend-dot late"></i>Below Threshold</span>
+        <span><i class="working-symbol">ϟ</i>Currently Working</span>
+        <span><i class="legend-dot time-off"></i>Time off</span>
+      </div>
+      <div class="minutes-total"><span>Total Attendance</span><strong>308&nbsp; minutes</strong></div>
+    </div>
+
+    <div class="attendance-confirmation d-none" id="attendance-confirmation" role="status" aria-live="polite">
+      <div id="confirmation-photo"></div>
+      <div><strong id="confirmation-name"></strong><small id="confirmation-meta"></small></div>
+      <span class="confirmation-badge">Present</span>
+      <button type="button" id="dismiss-confirmation" aria-label="Dismiss attendance confirmation">×</button>
+    </div>
+
+    <section class="grid-card" aria-label="Student attendance by date">
+      <div class="grid-scroll">
+        <table class="attendance-grid">
+          <thead>
+            <tr>
+              <th class="select-column"><span class="visually-hidden">Select students</span></th>
+              <th class="student-name-heading">Student Name</th>
+              <th class="month-arrow-cell"><button type="button" id="previous-month" aria-label="Previous month">‹</button></th>
+              {% for column in date_columns %}
+              <th class="date-heading" data-date="{{ column.date }}">{{ column.label }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody id="student-attendance-grid">
+            {% for student in students %}
+            <tr class="student-grid-row" tabindex="0" role="button"
+                aria-label="Take attendance for {{ student.name }}"
+                data-member-id="{{ student.id }}" data-member-name="{{ student.name }}"
+                data-member-number="{{ student.user_id_number }}"
+                data-member-photo="{% if student.photo_path %}{{ url_for('static', filename=student.photo_path) }}{% endif %}">
+              <td class="select-column"><input type="checkbox" class="student-select" aria-label="Select {{ student.name }}"></td>
+              <td class="student-name-cell">
+                {% if student.photo_path %}
+                <img class="student-photo" src="{{ url_for('static', filename=student.photo_path) }}" alt="">
+                {% else %}
+                <span class="student-photo photo-placeholder">{{ student.name[:1] }}</span>
+                {% endif %}
+                <span class="student-name-text">{{ student.name }}</span>
+              </td>
+              <td class="month-arrow-cell"></td>
+              {% for cell in student.cells %}
+              {% set color = 'attended' if cell.status == 'Present' else 'absent' if cell.status == 'Absent' else 'late' if cell.status == 'Late' else 'time-off' if cell.status == 'Time off' else 'working' if cell.status == 'Currently Working' else 'no-data' %}
+              <td class="attendance-day-cell">
+                <button type="button" class="status-dot {{ color }}"
+                        data-date="{{ cell.date }}"
+                        data-status="{{ cell.status or 'No data' }}"
+                        data-time="{{ cell.time or '—' }}"
+                        title="Open camera for {{ student.name }} · {{ cell.date or '—' }} · {{ cell.time or '—' }} · {{ cell.status or 'No data' }}"
+                        aria-label="Open attendance camera for {{ student.name }}. {{ cell.date or '—' }}, {{ cell.status or 'No data' }}"></button>
+              </td>
+              {% endfor %}
+            </tr>
+            {% else %}
+            <tr id="no-students-row"><td colspan="{{ date_columns|length + 3 }}" class="no-students-message">
+              No students have been registered in this organization yet.
+            </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <footer class="grid-pagination">
+        <div class="page-buttons" id="page-buttons" aria-label="Student pages"></div>
+        <div class="pagination-summary">
+          <span id="pagination-count">Showing 0 to 0 of 0 entries</span>
+          <label>Show
+            <select id="page-size" aria-label="Entries per page"><option value="8">8</option><option value="16" selected>16</option><option value="24">24</option></select>
+          </label>
+        </div>
+      </footer>
+    </section>
+
+    <section class="history-card" aria-labelledby="full-history-title">
+      <div class="history-heading"><div><h2 id="full-history-title">Full History</h2><p>Attendance records for registered students</p></div></div>
+      <div class="history-scroll">
+        <table class="history-table">
+          <thead><tr><th>Student</th><th>Student ID</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+          <tbody id="full-attendance-history">
+            {% for record in history %}
+            <tr data-history-member="{{ record.user_id }}" data-history-date="{{ record.date }}">
+              <td class="history-student">
+                {% if record.photo_path %}<img class="student-photo" src="{{ url_for('static', filename=record.photo_path) }}" alt="">
+                {% else %}<span class="student-photo photo-placeholder">{{ record.name[:1] }}</span>{% endif %}
+                {{ record.name }}
+              </td>
+              <td>{{ record.user_id_number }}</td><td>{{ record.date }}</td><td>{{ record.time or '—' }}</td>
+              <td><span class="history-status {{ record.status|lower|replace(' ', '-') }}">{{ record.status }}</span></td>
+            </tr>
+            {% else %}
+            <tr id="history-empty"><td colspan="5" class="no-students-message">No attendance history yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+</div>
+<div class="attendance-mobile-backdrop" id="attendance-mobile-backdrop"></div>
+
+<div class="modal fade attendance-modal" id="gridAttendanceModal" tabindex="-1" aria-labelledby="gridAttendanceTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div><h2 class="modal-title" id="gridAttendanceTitle">Take Attendance</h2><p>Verify the selected student with the camera.</p></div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close camera"></button>
+      </div>
+      <div class="modal-body">
+        <label class="modal-student-select" for="camera-student-select">Student
+          <select id="camera-student-select">
+            <option value="">Choose a student</option>
+            {% for student in students %}
+            <option value="{{ student.id }}">{{ student.name }} · {{ student.user_id_number }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <div class="selected-student-card" id="selected-student-card">
+          <div id="selected-student-photo" class="selected-student-photo">?</div>
+          <div><strong id="selected-student-name">Select a student</strong><small id="selected-student-number">Student details appear here</small></div>
+        </div>
+        <div class="camera-stage grid-camera-stage">
+          <div class="camera-view d-none" id="grid-camera-view">
+            <video id="grid-camera-video" autoplay muted playsinline></video>
+            <canvas id="grid-camera-overlay"></canvas>
+          </div>
+          <div class="camera-placeholder" id="grid-camera-placeholder">Camera opens when this window is shown.</div>
+        </div>
+        <p class="camera-status" id="grid-camera-status" aria-live="polite">Allow camera access to scan the selected student.</p>
+        <div class="captured-attendance-details d-none" id="captured-attendance-details">
+          <span><b>Student Photo</b><span id="captured-photo-label">—</span></span>
+          <span><b>Student Name</b><span id="captured-name-label">—</span></span>
+          <span><b>Student ID</b><span id="captured-id-label">—</span></span>
+          <span><b>Date</b><span id="captured-date-label">—</span></span>
+          <span><b>Time</b><span id="captured-time-label">—</span></span>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="cancel-button" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="capture-button" id="grid-capture-button" disabled>Capture</button>
+          <button type="button" class="mark-present-button" id="grid-mark-button" disabled>Mark Present</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="attendance-toast d-none" id="attendance-toast" role="status" aria-live="polite"></div>
+
+<details class="legacy-camera-content">
+<summary>Open the existing live camera station</summary>
+<p>The original automatic multi-student camera workflow remains available here.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div><span class="small text-primary fw-semibold">{{ organization.org_name }}</span><h1 class="h2 fw-bold mt-1 mb-1">Take attendance</h1><p class="text-secondary mb-0">Camera recognition marks Present automatically.</p></div>
+  <div class="d-flex gap-2"><button class="btn btn-primary" id="start-camera" data-org="{{ org_id }}">Start Camera</button><button class="btn btn-outline-secondary" id="stop-camera">Stop Camera</button></div>
+</div>
+<div id="camera-alert" class="alert alert-warning d-none" role="alert"></div>
+<div class="card border-0 shadow-sm mb-4"><div class="camera-stage">
+  <div id="camera-view" class="camera-view d-none"><video id="camera-video" autoplay muted playsinline></video><canvas id="face-overlay"></canvas></div>
+  <div id="camera-placeholder" class="camera-placeholder"><div class="camera-symbol">◎</div><div class="fw-semibold">Camera is stopped</div><div class="small">Select Start Camera to begin</div></div>
+</div></div>
+<div id="recognition-status" class="small text-secondary mb-3" aria-live="polite">Recognition models load when you start the camera.</div>
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between"><h2 class="h5 mb-0">Marked today</h2><span class="badge text-bg-light">{{ marked|length }} members</span></div>
+  <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Photo</th><th>Name</th><th>ID</th><th>Class / Department</th><th>Time</th><th>Status</th></tr></thead>
+  <tbody id="marked-list">{% for row in marked %}<tr><td>{% if row.photo_path %}<img class="avatar" src="{{ url_for('static', filename=row.photo_path) }}" alt="">{% else %}<span class="avatar avatar-placeholder">{{ row.name[:1] }}</span>{% endif %}</td><td class="fw-semibold">{{ row.name }}</td><td>{{ row.user_id_number }}</td><td>{{ row.class_or_department }}</td><td>{{ row.time or '—' }}</td><td><span class="badge status-{{ row.status|lower }}">{{ row.status }}</span></td></tr>{% else %}<tr id="empty-row"><td colspan="6" class="text-center text-secondary py-4">No attendance marked yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+ </details>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const orgId = document.getElementById("start-camera").dataset.org;
+  const start = document.getElementById("start-camera");
+  const stop = document.getElementById("stop-camera");
+  const view = document.getElementById("camera-view");
+  const video = document.getElementById("camera-video");
+  const canvas = document.getElementById("face-overlay");
+  const placeholder = document.getElementById("camera-placeholder");
+  const alertBox = document.getElementById("camera-alert");
+  const recognitionStatus = document.getElementById("recognition-status");
+  const markedList = document.getElementById("marked-list");
+  let stream;
+  let animationId;
+  let lastScan = 0;
+  let scanning = false;
+  let detecting = false;
+  let recognitionReady = false;
+  let members = [];
+  const markedIds = new Set();
+  const pendingIds = new Set();
+  const markedInSession = new Set();
+  const duplicateNotified = new Set();
+  const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character]);
+  function showError(message) {
+    alertBox.textContent = message;
+    alertBox.classList.remove("d-none");
+  }
+  function showMarked(members) {
+    if (!members.length) {
+      markedList.innerHTML = '<tr><td colspan="6" class="text-center text-secondary py-4">No attendance marked yet.</td></tr>';
+      return;
+    }
+    members.forEach(member => {
+      if (member.user_id) markedIds.add(member.user_id);
+    });
+    markedList.innerHTML = members.map(member => {
+      const name = escapeHtml(member.name);
+      const identifier = escapeHtml(member.id);
+      const department = escapeHtml(member.department);
+      const time = escapeHtml(member.time);
+      const photo = member.photo
+        ? `<img class="avatar" src="${escapeHtml(member.photo)}" alt="">`
+        : `<span class="avatar avatar-placeholder">${name.slice(0, 1)}</span>`;
+      const badge = member.status === "Late" ? "late" : "present";
+      return `<tr><td>${photo}</td><td class="fw-semibold">${name}</td><td>${identifier}</td><td>${department}</td><td>${time}</td><td><span class="badge status-${badge}">${badge === "late" ? "Late" : "Present"}</span></td></tr>`;
+    }).join("");
+  }
+  async function refreshMarked() {
+    try {
+      const response = await fetch("{{ url_for('camera_status', org_id=org_id) }}");
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || `Attendance status failed (HTTP ${response.status}).`);
+      if (result.members) showMarked(result.members);
+    } catch (error) {
+      showError(error.message || "Unable to read attendance status.");
+    }
+  }
+  function drawResults(results) {
+    const context = canvas.getContext("2d");
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    const resized = faceapi.resizeResults(results, {width: canvas.width, height: canvas.height});
+    for (const result of resized) {
+      const box = result.detection.box;
+      const descriptor = result.descriptor;
+      let closest = null;
+      let closestDistance = Infinity;
+      for (const member of members) {
+        const distance = faceapi.euclideanDistance(descriptor, member.descriptor);
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closest = member;
+        }
+      }
+      const matched = closest && closestDistance < 0.5 ? closest : null;
+      const label = matched ? `${matched.name} · ${matched.identifier}` : "Unknown Person";
+      const color = matched ? "#16a05d" : "#dc3545";
+      context.strokeStyle = color;
+      context.lineWidth = Math.max(2, canvas.width / 320);
+      context.strokeRect(box.x, box.y, box.width, box.height);
+      context.font = `${Math.max(14, canvas.width / 42)}px sans-serif`;
+      const labelWidth = context.measureText(label).width + 12;
+      context.fillStyle = color;
+      context.fillRect(box.x, Math.max(0, box.y - 30), labelWidth, 28);
+      context.fillStyle = "#fff";
+      context.fillText(label, box.x + 6, Math.max(18, box.y - 10));
+      if (matched && !markedIds.has(matched.id) && !pendingIds.has(matched.id)) {
+        markedIds.add(matched.id);
+        pendingIds.add(matched.id);
+        markMember(matched.id);
+      } else if (matched && !markedInSession.has(matched.id)
+                 && !pendingIds.has(matched.id)
+                 && !duplicateNotified.has(matched.id)) {
+        duplicateNotified.add(matched.id);
+        recognitionStatus.textContent = "Already Marked Present Today";
+        showError("Already Marked Present Today");
+      }
+    }
+  }
+  async function markMember(memberId) {
+    try {
+      const response = await fetch("{{ url_for('mark_recognized_attendance') }}", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({user_id: memberId, org_id: Number(orgId)})
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || `Attendance request failed (HTTP ${response.status}).`);
+      if (!result.marked) {
+        duplicateNotified.add(memberId);
+        recognitionStatus.textContent = result.message || "Already Marked Present Today";
+        showError(result.message || "Already Marked Present Today");
+      } else {
+        markedInSession.add(memberId);
+        recognitionStatus.textContent = `${result.status} · ${result.time}`;
+      }
+      await refreshMarked();
+    } catch (error) {
+      markedIds.delete(memberId);
+      showError(error.message || "Unable to mark attendance.");
+    } finally {
+      pendingIds.delete(memberId);
+    }
+  }
+  async function scanFrame(timestamp) {
+    if (!scanning) return;
+    animationId = requestAnimationFrame(scanFrame);
+    if (!recognitionReady) return;
+    if (detecting || timestamp - lastScan < 250 || video.readyState < 2) return;
+    lastScan = timestamp;
+    detecting = true;
+    try {
+      const results = await faceapi.detectAllFaces(
+        video, new faceapi.TinyFaceDetectorOptions({inputSize: 320, scoreThreshold: 0.5})
+      ).withFaceLandmarks().withFaceDescriptors();
+      drawResults(results);
+      recognitionStatus.textContent = results.length
+        ? `${results.length} face${results.length === 1 ? "" : "s"} detected`
+        : "Looking for faces…";
+    } catch (error) {
+      recognitionReady = false;
+      recognitionStatus.textContent = "Camera is still on; recognition stopped.";
+      showError(`Face recognition error: ${error.message || String(error)}`);
+    } finally {
+      detecting = false;
+    }
+  }
+  function stopCamera() {
+    scanning = false;
+    recognitionReady = false;
+    if (animationId) cancelAnimationFrame(animationId);
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
+    video.srcObject = null;
+    view.classList.add("d-none");
+    placeholder.classList.remove("d-none");
+    start.disabled = false;
+    recognitionStatus.textContent = "Camera is stopped.";
+    const context = canvas.getContext("2d");
+    context.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  start.addEventListener("click", async () => {
+    alertBox.classList.add("d-none");
+    start.disabled = true;
+    members = [];
+    markedIds.clear();
+    pendingIds.clear();
+    markedInSession.clear();
+    duplicateNotified.clear();
+    recognitionStatus.textContent = "Starting camera…";
+    recognitionStatus.textContent = "Starting camera…";
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("Camera access requires localhost or a secure HTTPS connection.");
+      }
+      stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: "user"}, audio: false});
+      video.srcObject = stream;
+      view.classList.remove("d-none");
+      placeholder.classList.add("d-none");
+      await video.play();
+      for (let attempt = 0; !video.videoWidth && attempt < 40; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      if (!video.videoWidth || !video.videoHeight) {
+        throw new Error("The camera opened but did not provide a video frame.");
+      }
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      scanning = true;
+      requestAnimationFrame(scanFrame);
+    } catch (error) {
+      stopCamera();
+      showError(`Camera error: ${error.message || String(error)}`);
+      return;
+    }
+
+    recognitionStatus.textContent = "Camera is on. Loading face recognition models…";
+    const results = await Promise.allSettled([
+      Promise.resolve().then(() => {
+        if (typeof window.smartAttendLoadFaceModels !== "function") {
+          throw new Error("The face model loader did not load from /static/js/face-model-loader.js.");
+        }
+        return window.smartAttendLoadFaceModels(message => {
+          recognitionStatus.textContent = `Camera is on. ${message}`;
+        });
+      }),
+      (async () => {
+        const response = await fetch("{{ url_for('face_members', org_id=org_id) }}");
+        const roster = await response.json();
+        if (!response.ok) {
+          throw new Error(roster.error || `Face roster request failed (HTTP ${response.status}).`);
+        }
+        members = roster.members.map(member => ({
+          ...member,
+          descriptor: new Float32Array(member.descriptor)
+        }));
+      })()
+    ]);
+    if (!scanning) return;
+    const errors = [];
+    if (results[0].status === "rejected") {
+      errors.push(`Face model error: ${results[0].reason.message || String(results[0].reason)}`);
+    } else {
+      recognitionReady = true;
+    }
+    if (results[1].status === "rejected") {
+      errors.push(`Roster error: ${results[1].reason.message || String(results[1].reason)}`);
+    } else if (!members.length) {
+      errors.push("No compatible face scans found. Re-enroll members on the Add Member page.");
+    }
+    await refreshMarked();
+    if (errors.length) {
+      recognitionStatus.textContent = "Camera is on; face recognition is unavailable.";
+      showError(errors.join(" "));
+    } else {
+      recognitionStatus.textContent = "Camera is on. Face matching runs in this browser.";
+    }
+  });
+  stop.addEventListener("click", stopCamera);
+  window.addEventListener("beforeunload", stopCamera);
+})();
+</script>
+<script src="{{ url_for('static', filename='js/attendance-dashboard.js') }}"></script>
+{% endblock %}

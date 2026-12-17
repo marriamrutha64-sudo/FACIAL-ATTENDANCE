@@ -1,0 +1,127 @@
+{% extends "operations_base.html" %}
+{% block title %}Activity · SmartAttend{% endblock %}
+{% block content %}
+<section class="ops-page activity-page">
+  <header class="ops-page-heading">
+    <div>
+      <p class="ops-eyebrow">WORKSPACE</p>
+      <h1>Activity - Live Log</h1>
+      <p class="ops-subtitle">Complete history of sample actions in SmartAttend.</p>
+    </div>
+    <span class="sample-label">Sample preview · not live-connected</span>
+  </header>
+
+  <section class="ops-card activity-toolbar" aria-label="Activity filters">
+    <label class="ops-search">
+      <span class="visually-hidden">Search activity</span>
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input type="search" id="activity-search" placeholder="Search by student name or action">
+    </label>
+    <div class="activity-filters" role="group" aria-label="Filter activity">
+      <button type="button" class="is-selected" data-activity-filter="all" aria-pressed="true">All Activity</button>
+      <button type="button" data-activity-filter="attendance" aria-pressed="false">Attendance</button>
+      <button type="button" data-activity-filter="student-added" aria-pressed="false">Student Added</button>
+      <button type="button" data-activity-filter="login" aria-pressed="false">Login / Logout</button>
+      <button type="button" data-activity-filter="report" aria-pressed="false">Report Downloaded</button>
+    </div>
+    <span class="feed-state"><i aria-hidden="true"></i>Sample log</span>
+  </section>
+
+  <div class="activity-layout">
+    <section class="ops-card timeline-card" aria-labelledby="activity-timeline-title">
+      <div class="ops-card-heading">
+        <div>
+          <h2 id="activity-timeline-title">Activity timeline</h2>
+          <p>Newest first · supplied sample events</p>
+        </div>
+        <span class="record-count" id="activity-count">6 events</span>
+      </div>
+
+      <div class="activity-timeline" id="activity-timeline">
+        <article class="timeline-item" data-activity-item data-category="attendance" data-search="BAKURU GAYATHRI marked as Present attendance check-in Amrutha">
+          <span class="timeline-icon icon-present" aria-hidden="true">✓</span>
+          <div class="timeline-content">
+            <div class="timeline-meta"><time datetime="2026-11-26T09:05">26 Nov 2026</time><span>09:05 AM</span></div>
+            <p><strong>BAKURU GAYATHRI</strong> marked as <span class="inline-status status-present">Present</span> by Amrutha</p>
+            <span class="timeline-detail">Check-in 09:05 AM</span>
+          </div>
+        </article>
+
+        <article class="timeline-item" data-activity-item data-category="student-added" data-search="G.MADHURI new student added AFP26043 class General Amrutha">
+          <span class="timeline-icon icon-student" aria-hidden="true">＋</span>
+          <div class="timeline-content">
+            <div class="timeline-meta"><time datetime="2026-11-26T09:02">26 Nov 2026</time><span>09:02 AM</span></div>
+            <p>New student <strong>G.MADHURI (AFP26043)</strong> added by Amrutha</p>
+            <span class="timeline-detail">Class: General</span>
+          </div>
+        </article>
+
+        <article class="timeline-item" data-activity-item data-category="login" data-search="Amrutha logged in login device desktop">
+          <span class="timeline-icon icon-login" aria-hidden="true">↪</span>
+          <div class="timeline-content">
+            <div class="timeline-meta"><time datetime="2026-11-26T08:58">26 Nov 2026</time><span>08:58 AM</span></div>
+            <p><strong>Amrutha</strong> logged in</p>
+            <span class="timeline-detail">Device: Desktop</span>
+          </div>
+        </article>
+
+        <article class="timeline-item" data-activity-item data-category="attendance" data-search="CHETTI PAUL PRASAD marked as Late attendance check-in 09:12 12 mins late">
+          <span class="timeline-icon icon-late" aria-hidden="true">!</span>
+          <div class="timeline-content">
+            <div class="timeline-meta"><time datetime="2026-11-26T08:55">26 Nov 2026</time><span>08:55 AM</span></div>
+            <p><strong>CHETTI PAUL PRASAD</strong> marked as <span class="inline-status status-late">Late</span></p>
+            <span class="timeline-detail">Check-in 09:12 AM · 12 mins late</span>
+          </div>
+        </article>
+
+        <article class="timeline-item" data-activity-item data-category="report" data-search="Attendance Report downloaded CSV Amrutha 25 November 2026">
+          <span class="timeline-icon icon-report" aria-hidden="true">↓</span>
+          <div class="timeline-content">
+            <div class="timeline-meta"><time datetime="2026-11-25T16:30">25 Nov 2026</time><span>04:30 PM</span></div>
+            <p><strong>Attendance Report</strong> downloaded as CSV by Amrutha</p>
+            <span class="timeline-detail">For date 25-11-2026</span>
+          </div>
+        </article>
+
+        <article class="timeline-item" data-activity-item data-category="attendance" data-search="D Matsya Raju marked as Absent attendance no check-in found">
+          <span class="timeline-icon icon-absent" aria-hidden="true">−</span>
+          <div class="timeline-content">
+            <div class="timeline-meta"><time datetime="2026-11-25T16:28">25 Nov 2026</time><span>04:28 PM</span></div>
+            <p><strong>D Matsya Raju</strong> marked as <span class="inline-status status-absent">Absent</span></p>
+            <span class="timeline-detail">No check-in found</span>
+          </div>
+        </article>
+        <p class="timeline-empty" id="activity-empty" hidden>No sample activity matches this filter.</p>
+      </div>
+
+      <button class="ops-button ops-button-secondary load-more-button" type="button" id="load-more">Load More</button>
+    </section>
+
+    <aside class="activity-aside">
+      <section class="ops-card side-summary-card" aria-labelledby="today-summary-title">
+        <div class="ops-card-heading">
+          <div><h2 id="today-summary-title">Today's Summary</h2><p>Sample counts · 26 Nov 2026</p></div>
+        </div>
+        <dl class="summary-list">
+          <div><dt><i class="summary-dot dot-present"></i>Present</dt><dd>3</dd></div>
+          <div><dt><i class="summary-dot dot-late"></i>Late</dt><dd>1</dd></div>
+          <div><dt><i class="summary-dot dot-absent"></i>Absent</dt><dd>2</dd></div>
+          <div><dt><i class="summary-dot dot-student"></i>New Student Added</dt><dd>1</dd></div>
+          <div><dt><i class="summary-dot dot-login"></i>Logins</dt><dd>2</dd></div>
+        </dl>
+      </section>
+
+      <section class="ops-card recent-login-card" aria-labelledby="recent-logins-title">
+        <div class="ops-card-heading">
+          <div><h2 id="recent-logins-title">Recent Logins</h2><p>Supplied sample event</p></div>
+        </div>
+        <div class="recent-login">
+          <span class="login-avatar">A</span>
+          <div><strong>Amrutha</strong><span>Today · 08:58 AM</span></div>
+          <span class="login-device">Desktop</span>
+        </div>
+      </section>
+    </aside>
+  </div>
+</section>
+{% endblock %}

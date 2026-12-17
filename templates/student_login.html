@@ -1,0 +1,20 @@
+{% extends "student_flow_base.html" %}
+{% set home_url = url_for('student_login') %}
+{% set back_url = url_for('student_register') %}
+{% block title %}Student Login · SmartAttend{% endblock %}
+{% block content %}
+<section class="student-auth-card">
+  <div class="student-mark">SA</div>
+  <p class="student-eyebrow">Student Portal</p>
+  <h1>Welcome back</h1>
+  <p class="student-subtitle">Log in with your Student ID and password.</p>
+  <form method="post">
+    <label for="user_id_number">Student ID</label>
+    <input id="user_id_number" name="user_id_number" autocomplete="username" required autofocus>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="student-primary-button" type="submit">Login</button>
+  </form>
+  <p class="student-auth-footer">New student? <a href="{{ url_for('student_register') }}">Register here</a></p>
+</section>
+{% endblock %}

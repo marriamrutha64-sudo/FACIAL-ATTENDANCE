@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}My Attendance · SmartAttend{% endblock %}
+{% block head %}
+<style>
+  .my-attendance-camera {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.85rem;
+  }
+
+  .my-attendance-camera .camera-view video {
+    width: 100%;
+    max-height: 65vh;
+    object-fit: contain;
+  }
+
+  .today-attendance-photo {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div><h1 class="h2 fw-bold mb-1">My attendance</h1><p class="text-secondary mb-0">{{ current_account.org_name or 'SmartAttend' }}</p></div>
+  {% if current_account.role == 'student' %}
+  <button class="btn btn-primary" type="button" id="open-take-attendance" data-bs-toggle="modal" data-bs-target="#takeAttendanceModal">Take Attendance</button>
+  {% endif %}
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-sm-4"><div class="card metric-card border-0 shadow-sm h-100"><div class="card-body"><div class="text-secondary small">Total days</div><div class="h2 fw-bold mb-0">{{ total }}</div></div></div></div>
+  <div class="col-sm-4"><div class="card metric-card border-0 shadow-sm h-100"><div class="card-body"><div class="text-secondary small">Present / Late</div><div class="h2 fw-bold mb-0">{{ attended }}</div></div></div></div>
+  <div class="col-sm-4"><div class="card metric-card border-0 shadow-sm h-100"><div class="card-body"><div class="text-secondary small">Attendance rate</div><div class="h2 fw-bold mb-2">{{ percentage }}%</div><div class="progress" role="progressbar" aria-valuenow="{{ percentage }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:{{ percentage }}%"></div></div></div></div></div>
+</div>
+{% if current_account.role == 'student' %}
+<div class="card border-0 shadow-sm mb-4{% if not today_record or today_record.status not in ['Present', 'Late'] %} d-none{% endif %}" id="today-attendance-record">
+  <div class="card-header bg-white border-0 pt-4 px-4"><h2 class="h5 mb-0">Today's attendance</h2></div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Student Photo</th><th>Student Name</th><th>Student ID</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+      <tbody id="today-attendance-details">
+        {% if today_record and today_record.status in ['Present', 'Late'] %}<tr>
+        <td>{% if current_account.photo_path %}<img class="today-attendance-photo" src="{{ url_for('static', filename=current_account.photo_path) }}" alt="{{ current_account.name }}">{% else %}<span class="avatar avatar-placeholder">{{ current_account.name[:1] }}</span>{% endif %}</td>
+        <td class="fw-semibold">{{ current_account.name }}</td>
+        <td>{{ current_account.user_id_number }}</td>
+        <td>{{ today_record.date }}</td>
+        <td>{{ today_record.time or '—' }}</td>
+        <td><span class="badge status-{{ today_record.status|lower }}">{{ today_record.status }}</span></td>
+      </tr>{% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+<div class="card border-0 shadow-sm"><div class="card-header bg-white border-0 pt-4 px-4"><h2 class="h5 mb-0">Full history</h2></div><div class="table-responsive">
+  <table class="table align-middle mb-0"><thead><tr><th>Date</th><th>Time</th><th>Status</th></tr></thead><tbody id="attendance-history">
+  {% for row in records %}<tr><td>{{ row.date }}</td><td>{{ row.time or '—' }}</td><td><span class="badge status-{{ row.status|lower }}">{{ row.status }}</span></td></tr>
+  {% else %}<tr id="attendance-history-empty"><td colspan="3" class="text-center text-secondary py-4">No attendance history yet.</td></tr>{% endfor %}
+  </tbody></table>
+</div></div>
+{% if current_account.role == 'student' %}
+<div class="modal fade" id="takeAttendanceModal" tabindex="-1" aria-labelledby="takeAttendanceTitle" aria-hidden="true"
+     data-student-id="{{ current_account.id }}" data-student-name="{{ current_account.name }}"
+     data-student-number="{{ current_account.user_id_number }}"
+     data-student-photo="{{ url_for('static', filename=current_account.photo_path) if current_account.photo_path else '' }}"
+     data-mark-url="{{ url_for('mark_student_attendance') }}">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h2 class="modal-title h5 fw-bold" id="takeAttendanceTitle">Take Attendance</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close camera"></button>
+      </div>
+      <div class="modal-body">
+        <div class="camera-stage my-attendance-camera">
+          <div class="camera-view d-none" id="my-attendance-camera-view">
+            <video id="my-attendance-video" autoplay muted playsinline></video>
+            <canvas id="face-overlay"></canvas>
+          </div>
+          <div class="camera-placeholder" id="my-attendance-camera-placeholder">
+            Allow camera access to scan your face.
+          </div>
+        </div>
+        <div class="small text-secondary mt-3" id="my-attendance-camera-status" aria-live="polite">
+          Camera will start when this window opens.
+        </div>
+        <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
+          <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-outline-primary" type="button" id="capture-attendance-face" disabled>Capture</button>
+          <button class="btn btn-primary" type="button" id="mark-attendance-present" disabled>Mark Present</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/my-attendance.js') }}"></script>
+{% endblock %}

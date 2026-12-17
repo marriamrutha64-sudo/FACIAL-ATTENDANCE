@@ -1,0 +1,33 @@
+{% extends "student_flow_base.html" %}
+{% set home_url = url_for('student_home') %}
+{% set back_url = url_for('student_list') %}
+{% block title %}Take Attendance · SmartAttend{% endblock %}
+{% block content %}
+<section class="student-panel attendance-panel" id="attendance-panel"
+         data-student-id="{{ student.id }}"
+         data-already-attended="{{ 'true' if record and record.status != 'Absent' else 'false' }}">
+  <div class="student-page-heading">
+    <div>
+      <div class="student-eyebrow">Take Attendance</div>
+      <h1>{{ student.name }}</h1>
+      <p class="student-subtitle">Student ID: {{ student.user_id_number }}</p>
+    </div>
+    <span class="student-date">{{ today }}</span>
+  </div>
+  <div class="attendance-camera">
+    <video id="attendance-video" autoplay muted playsinline></video>
+    <div class="camera-placeholder" id="attendance-placeholder">Camera will start after permission is allowed.</div>
+  </div>
+  <div class="attendance-controls">
+    <p id="attendance-status" class="student-status" aria-live="polite">Requesting camera access…</p>
+    <button id="attendance-start" class="student-primary-button" type="button">Start Camera</button>
+  </div>
+  {% if record and record.status != 'Absent' %}
+  <div class="attendance-result" id="attendance-result">
+    Attendance already marked: <strong>{{ record.status }}</strong> · {{ record.date }} at {{ record.time }}
+  </div>
+  {% else %}
+  <div class="attendance-result d-none" id="attendance-result"></div>
+  {% endif %}
+</section>
+{% endblock %}

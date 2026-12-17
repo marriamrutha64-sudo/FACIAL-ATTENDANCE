@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Manage Users · SmartAttend{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start gap-3 mb-4"><div><h1 class="h2 fw-bold mb-1">Manage users</h1><p class="text-secondary mb-0">All organization accounts</p></div><a class="btn btn-primary" href="{{ url_for('register_org') }}">New organization</a></div>
+<div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Name</th><th>ID</th><th>Organization</th><th>Role</th><th>Class / Department</th><th></th></tr></thead><tbody>
+{% for user in users %}<tr><td class="fw-semibold">{{ user.name }}</td><td>{{ user.user_id_number }}</td><td>{{ user.org_name or 'System' }}</td><td>{{ user.role|replace('_',' ')|title }}</td><td>{{ user.class_or_department or '—' }}</td><td>{% if user.role != 'super_admin' %}<form method="post" action="{{ url_for('delete_user', user_id=user.id) }}" onsubmit="return confirm('Delete this account and its attendance history?')"><button class="btn btn-sm btn-outline-danger">Delete</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="text-center text-secondary py-4">No accounts found.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

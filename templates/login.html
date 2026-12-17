@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Sign in · SmartAttend{% endblock %}
+{% block head %}
+<style>
+  .auth-with-image { width: min(100%, 980px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 24px; }
+  .auth-with-image .auth-card { width: 100%; grid-column: 2; grid-row: 1; }
+  .auth-visual { display: block; width: 100%; height: auto; aspect-ratio: 470 / 389; grid-column: 1; grid-row: 1; border-radius: 1rem; object-fit: cover; box-shadow: 0 12px 32px rgba(13, 35, 67, .2); }
+  @media (max-width: 760px) {
+    .auth-with-image { grid-template-columns: 1fr; gap: 18px; }
+    .auth-with-image .auth-card { grid-column: 1; grid-row: 1; }
+    .auth-visual { max-height: 260px; grid-column: 1; grid-row: 2; object-position: center 42%; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-with-image">
+  <div class="card auth-card border-0 shadow">
+    <div class="card-body p-4 p-md-5">
+      <div class="text-center mb-4">
+        <div class="brand-mark mx-auto mb-3">SA</div>
+        <h1 class="h3 fw-bold">Welcome SmartAttend</h1>
+        <p class="text-secondary mb-0">Sign in to your SmartAttend account</p>
+      </div>
+      <form method="post">
+        <div class="mb-3">
+          <label class="form-label" for="org_type">PIN</label>
+          <select class="form-select" id="org_type" name="org_type" required>
+            <option value="">Select organization PIN type</option>
+            {% for item in org_types %}<option value="{{ item }}">{{ item }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="user_id_number">SID</label>
+          <input class="form-control" id="user_id_number" name="user_id_number" autocomplete="username" placeholder="Enter your SID" required>
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="password">Password</label>
+          <input class="form-control" type="password" id="password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+        </div>
+        <button class="btn btn-primary w-100 py-2" type="submit">Sign in</button>
+      </form>
+      <p class="text-center mt-4 mb-0 text-secondary">New here?
+        <a href="{{ url_for('register_org') }}">Register a new organization</a>
+      </p>
+    </div>
+  </div>
+  <img class="auth-visual" src="{{ url_for('static', filename='images/login-face-visual.png') }}" alt="Face recognition scan visual">
+  </div>
+</div>
+{% endblock %}

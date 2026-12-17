@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}Students · SmartAttend{% endblock %}
+{% block content %}
+<div class="student-page">
+  <div class="student-heading">
+    <h1>Students</h1>
+    <p>Manage student records and biometric enrollment.</p>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="student-card student-form-card">
+    <div class="student-card-kicker">Student Details</div>
+    <h2>Add a student</h2>
+    <div class="row g-3 student-details-grid">
+      <div class="col-md-6">
+        <label class="student-label" for="user_id_number">Student ID</label>
+        <input class="student-input" id="user_id_number" name="user_id_number" placeholder="e.g. 101" required>
+      </div>
+      <div class="col-md-6">
+        <label class="student-label" for="name">Student Name</label>
+        <input class="student-input" id="name" name="name" placeholder="e.g. Rahul Sharma" required>
+      </div>
+      <div class="col-md-6">
+        <label class="student-label" for="mobile_number">Mobile number</label>
+        <input class="student-input" type="tel" id="mobile_number" name="mobile_number" placeholder="+919876543210" required>
+      </div>
+      <div class="col-md-6 d-grid align-self-end">
+        <button class="student-add-button" type="submit">Add Student</button>
+      </div>
+    </div>
+
+    <div class="student-photo-section">
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-outline-primary btn-sm" type="button" id="open-camera">Capture from webcam</button>
+        <button class="btn btn-outline-secondary btn-sm d-none" type="button" id="take-photo">Take photo</button>
+      </div>
+      <div class="capture-box mb-2 d-none" id="capture-box"><video id="webcam" autoplay playsinline></video><canvas id="canvas" class="d-none"></canvas></div>
+      <img id="photo-preview" class="photo-preview d-none mb-2" alt="Captured photo preview">
+      <label class="student-label mt-2" for="photo">Student photo</label>
+      <input class="student-input" type="file" id="photo" name="photo" accept="image/*" required>
+      <input type="hidden" name="face_descriptor" id="face-descriptor">
+      <div id="face-status" class="student-status" aria-live="polite">Loading face recognition models…</div>
+    </div>
+  </form>
+
+  <section class="student-directory">
+    <div class="directory-heading">
+      <div>
+        <div class="student-card-kicker">All Records</div>
+        <h2>Student Directory</h2>
+      </div>
+      <span class="offline-count"><span>▣</span> Offline File ({{ students|length }} Students)</span>
+    </div>
+    <div class="directory-tools">
+      <div class="search-wrap"><span>⌕</span><input id="student-search" type="search" placeholder="Search ID, name or phone" aria-label="Search students"></div>
+      <button class="absent-button" type="button" id="absent-button">▣&nbsp; Auto-QM's All Absent Students</button>
+    </div>
+    <div class="table-responsive student-table-wrap">
+      <table class="table align-middle mb-0" id="student-table">
+        <thead><tr><th>Photo</th><th>Name</th><th>ID</th><th>Mobile</th></tr></thead>
+        <tbody>
+          {% for student in students %}
+          <tr data-search="{{ student.name }} {{ student.user_id_number }} {{ student.mobile_number }}">
+            <td>{% if student.photo_path %}<img class="avatar" src="{{ url_for('static', filename=student.photo_path) }}" alt="">{% else %}<span class="avatar avatar-placeholder">{{ student.name[:1] }}</span>{% endif %}</td>
+            <td class="fw-semibold">{{ student.name }}</td><td>{{ student.user_id_number }}</td><td>{{ student.mobile_number }}</td>
+          </tr>
+          {% else %}
+          <tr id="empty-students"><td colspan="4" class="text-center text-secondary py-4">No student records yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const search = document.getElementById("student-search");
+  if (search) {
+    search.addEventListener("input", () => {
+      const query = search.value.toLowerCase().trim();
+      document.querySelectorAll("#student-table tbody tr[data-search]").forEach(row => {
+        row.classList.toggle("d-none", !row.dataset.search.toLowerCase().includes(query));
+      });
+    });
+  }
+  const form = document.querySelector("form");
+  const openButton = document.getElementById("open-camera");
+  const captureButton = document.getElementById("take-photo");
+  const box = document.getElementById("capture-box");
+  const video = document.getElementById("webcam");
+  const canvas = document.getElementById("canvas");
+  const preview = document.getElementById("photo-preview");
+  const upload = document.getElementById("photo");
+  const descriptorInput = document.getElementById("face-descriptor");
+  const status = document.getElementById("face-status");
+  let stream;
+  let validatedFile;
+  let submitting = false;
+  async function loadFaceModels(onProgress) {
+    if (typeof window.smartAttendLoadFaceModels !== "function") {
+      throw new Error("The face model loader did not load from /static/js/face-model-loader.js.");
+    }
+    return window.smartAttendLoadFaceModels(onProgress);
+  }
+  async function scanPhoto(file) {
+    descriptorInput.value = "";
+    validatedFile = null;
+    if (!file) {
+      status.className = "small mt-3 text-danger";
+      status.textContent = "Please upload or capture a photo.";
+      return false;
+    }
+    status.className = "small mt-3 text-secondary";
+    status.textContent = "Checking the photo for a clear face…";
+    try {
+      await loadFaceModels(message => {
+        status.className = "small mt-3 text-secondary";
+        status.textContent = message;
+      });
+      const image = new Image();
+      const imageUrl = URL.createObjectURL(file);
+      try {
+        await new Promise((resolve, reject) => {
+          image.onload = resolve;
+          image.onerror = () => reject(new Error("The selected file is not a readable image."));
+          image.src = imageUrl;
+        });
+        if (image.naturalWidth < 80 || image.naturalHeight < 80) {
+          throw new Error("Please use a clear photo at least 80 × 80 pixels.");
+        }
+        const detections = await faceapi.detectAllFaces(
+          image, new faceapi.TinyFaceDetectorOptions({inputSize: 320, scoreThreshold: 0.5})
+        ).withFaceLandmarks().withFaceDescriptors();
+        if (detections.length === 0) throw new Error("{{ no_face_message }}");
+        if (detections.length !== 1) throw new Error("Only one face should be visible in the photo.");
+        descriptorInput.value = JSON.stringify(Array.from(detections[0].descriptor));
+        validatedFile = file;
+        status.className = "small mt-3 text-success";
+        status.textContent = "One face detected. Photo is ready to enroll.";
+        return true;
+      } finally {
+        URL.revokeObjectURL(imageUrl);
+      }
+    } catch (error) {
+      status.className = "small mt-3 text-danger";
+      status.textContent = error.message || "Unable to load face models. Check your connection and refresh.";
+      return false;
+    }
+  }
+  loadFaceModels(message => {
+    status.className = "small mt-3 text-secondary";
+    status.textContent = message;
+  }).then(() => {
+    status.className = "small mt-3 text-secondary";
+    status.textContent = "Face recognition is ready.";
+  }).catch(error => {
+    status.className = "small mt-3 text-danger";
+    status.textContent = error.message || "Face models could not load.";
+  });
+  upload.addEventListener("change", async () => {
+    const file = upload.files[0];
+    if (!file) return;
+    preview.src = URL.createObjectURL(file);
+    preview.classList.remove("d-none");
+    await scanPhoto(file);
+  });
+  openButton.addEventListener("click", async () => {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({video: true});
+      video.srcObject = stream;
+      box.classList.remove("d-none");
+      captureButton.classList.remove("d-none");
+      openButton.classList.add("d-none");
+    } catch (error) {
+      status.className = "small mt-3 text-danger";
+      status.textContent = "Unable to access your webcam. Allow camera permission or upload a photo instead.";
+    }
+  });
+  captureButton.addEventListener("click", () => {
+    if (!video.videoWidth || !video.videoHeight) return;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+    canvas.toBlob(blob => {
+      const file = new File([blob], "webcam-capture.jpg", {type: "image/jpeg"});
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      upload.files = transfer.files;
+      preview.src = URL.createObjectURL(file);
+      preview.classList.remove("d-none");
+      if (stream) stream.getTracks().forEach(track => track.stop());
+      box.classList.add("d-none");
+      captureButton.classList.add("d-none");
+      openButton.classList.remove("d-none");
+      scanPhoto(file);
+    }, "image/jpeg", 0.92);
+  });
+  form.addEventListener("submit", async event => {
+    if (submitting) return;
+    event.preventDefault();
+    try {
+      const identifier = document.getElementById("user_id_number").value.trim();
+      const checkUrl = new URL("{{ url_for('check_member_id') }}", window.location.href);
+      checkUrl.searchParams.set("user_id_number", identifier);
+      const response = await fetch(checkUrl);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || `ID check failed (HTTP ${response.status}).`);
+      if (result.exists) {
+        status.className = "small mt-3 text-danger";
+        status.textContent = result.message;
+        return;
+      }
+    } catch (error) {
+      status.className = "small mt-3 text-danger";
+      status.textContent = error.message || "Unable to check the ID number.";
+      return;
+    }
+    if (validatedFile === upload.files[0] && descriptorInput.value) {
+      submitting = true;
+      form.requestSubmit();
+      return;
+    }
+    const valid = await scanPhoto(upload.files[0]);
+    if (valid) {
+      submitting = true;
+      form.requestSubmit();
+    }
+  });
+  window.addEventListener("beforeunload", () => {
+    if (stream) stream.getTracks().forEach(track => track.stop());
+  });
+})();
+</script>
+{% endblock %}

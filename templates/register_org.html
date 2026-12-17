@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Register Organization · SmartAttend{% endblock %}
+{% block content %}
+<div class="form-shell">
+  <div class="mb-4">
+    <a class="small text-decoration-none" href="{{ url_for('login') }}">← Back to sign in</a>
+    <h1 class="h2 fw-bold mt-2">Register your organization</h1>
+    <p class="text-secondary">Create an organization and its first administrator account.</p>
+  </div>
+  <form method="post" class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+      <h2 class="h5 mb-3">Organization details</h2>
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label" for="org_name">Organization Name</label><input class="form-control" id="org_name" name="org_name" maxlength="120" value="{{ request.form.get('org_name', '') }}" required></div>
+        <div class="col-md-6"><label class="form-label" for="org_type">Organization Type</label>
+          <select class="form-select" id="org_type" name="org_type" required><option value="">Select type</option>{% for item in org_types %}<option value="{{ item }}"{% if request.form.get('org_type') == item %} selected{% endif %}>{{ item }}</option>{% endfor %}</select>
+        </div>
+        <div class="col-12"><label class="form-label" for="address">Address</label><textarea class="form-control" id="address" name="address" rows="2">{{ request.form.get('address', '') }}</textarea></div>
+      </div>
+      <hr class="my-4">
+      <h2 class="h5 mb-3">Administrator account</h2>
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label" for="admin_name">Admin Name</label><input class="form-control" id="admin_name" name="admin_name" value="{{ request.form.get('admin_name', '') }}" required></div>
+        <div class="col-md-6"><label class="form-label" for="admin_email">Admin Email</label><input class="form-control" type="email" id="admin_email" name="admin_email" value="{{ request.form.get('admin_email', '') }}" required></div>
+        <div class="col-md-6"><label class="form-label" for="user_id_number">Admin User ID Number</label><input class="form-control" id="user_id_number" name="user_id_number" value="{{ request.form.get('user_id_number', '') }}" required></div>
+        <div class="col-md-6"><label class="form-label" for="password">Password</label><input class="form-control" type="password" id="password" name="password" minlength="8" autocomplete="new-password" required><div class="form-text">Use at least 8 characters.</div></div>
+      </div>
+      <button class="btn btn-primary mt-4" type="submit">Create organization</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
